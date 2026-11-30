@@ -55,12 +55,12 @@ scoop bucket add kbots https://github.com/KeiosStarqua/kbots
 scoop install kbots
 ```
 
-The manifest builds from a pinned source commit, so `bun`, `rustup`, `mingw`
-and `git` must be installed (all are in Scoop's `main` bucket).
-It installs the `kbots`, `kb`, `kbots-tui` and `kbots-gui` shims and a Start Menu
-shortcut, but intentionally does not start the daemon — run
-`kbots daemon start` first. This is the same package `skoopub` installs through
-`scoop import scoop.json`.
+The manifest downloads the published `kbots.exe` (`kbots` and `kb` shims) from
+the latest `vX.Y.Z` GitHub release and verifies its SHA-256, so no Bun or Rust
+toolchain is needed. The release asset is the CLI only: the daemon still runs
+`bun run daemon` from a source checkout, and the TUI/GUI are built by
+`install.ps1` from a checkout. This is the same package `skoopub` installs
+through `scoop import scoop.json`.
 
 Windows clients and the daemon speak authenticated TCP on `127.0.0.1:7878`
 (the port is configurable with `--tcp HOST:PORT` on the daemon and `--host` on

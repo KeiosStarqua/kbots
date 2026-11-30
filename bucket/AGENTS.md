@@ -2,7 +2,10 @@
 
 ## Purpose
 
-- Personal Scoop bucket that installs kbots natively on Windows. The manifest downloads a pinned source commit and builds the CLI, TUI and GUI with the repo's own `install.ps1`. No binary release or git tag is needed.
+- Personal Scoop bucket that installs the released kbots CLI on Windows. The
+  manifest downloads `kbots-<tag>-windows-x86_64.exe` from the public GitHub
+  release and exposes the `kbots` / `kb` shims. No build, no Bun or Rust
+  toolchain, no source tree.
 
 ## Ownership
 
@@ -10,25 +13,37 @@
 
 ## Local Contracts
 
-- The manifest pins a commit that is pushed to `origin`. `version`, `url`, `hash` and `extract_dir` always move together. The commit must contain `install.ps1` and native Windows support.
-- `url` is the GitHub archive of that commit; `hash` is the SHA-256 of the downloaded zip; `extract_dir` is `kbots-<full-sha>` (GitHub's archive root).
-- Installation delegates to `install.ps1` with `-InstallDir $dir -NoPath -NoDaemon`. Do not duplicate the Bun/Rust build logic here, and do not let the Scoop install start a daemon.
-- Local installs never create git tags. `install.ps1` only writes a local CalVer to `.deploy-version` in the app directory; `kbdeploy` remains the only tag source.
-- `install.ps1` must tolerate a source archive with no `.git`: with `$ErrorActionPreference='Stop'`, redirecting native git stderr to `$null` throws in Windows PowerShell 5.1, so the dirty check uses `Test-Path .git` instead.
-- `depends` lists `bun`, `rustup`, `mingw` and `git`. MinGW's `bin` is added to `PATH` for `dlltool` before the build.
-- The installer forces `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu` (installing that toolchain if missing) without changing the user's global default. An MSVC-only toolchain cannot link the GUI/Slint build because `link.exe` is not installed.
-- Shims: `kbots`, `kb` (alias of `kbots.exe`), `kbots-tui`, `kbots-gui`; Start Menu shortcut `kbots Control Center`.
+- `version`, `url` and `hash` always move together. `url` is
+  `releases/download/v<version>/kbots-v<version>-windows-x86_64.exe#/kbots.exe`
+  and `hash` is the SHA-256 of that exact asset (GitHub reports it as the
+  release asset `digest`).
+- `autoupdate.hash.url` reads the `kbots-v<version>-windows-x86_64.exe.sha256`
+  the release workflow publishes next to the exe; a release without that asset
+  cannot autoupdate, so the workflow keeps writing it.
+- Only SemVer `v*.*.*` tags are releases. `checkver` matches `v<digits>.<digits>.<digits>`,
+  so the `deploy/YYYY.MM.DD.n` tags never feed the manifest.
+- No `depends`: the CLI is a single static exe. The daemon is not part of the
+  release asset yet - it still runs `bun run daemon` from a source checkout, and
+  the manifest notes say so instead of installing a toolchain nobody uses.
+- Shims: `kbots`, `kb` (alias of `kbots.exe`). The TUI and GUI exes are only
+  published once the release workflow uploads them.
+- The install never starts a daemon.
 
 ## Work Guidance
 
-- To bump the installed version, pick a pushed commit, download its archive, recompute the SHA-256, update all four fields, then verify a fresh install before committing. Do not create a deploy tag just to bump the bucket.
-- The manifest is referenced by the `kbots` bucket entry in the `skoopub` repo's `scoop.json`; keep the version in sync when that repo is updated.
-- Keep the daemon's repo root in `%USERPROFILE%\.local\state\kbots\client.json` — `install.ps1` writes it, and `kbots daemon start` needs it. It must be UTF-8 without BOM; Rust's `serde_json` rejects a BOM and would fall back to the caller's cwd.
+- To bump the installed version, wait for the `v<version>` release, copy its
+  version and the asset `digest` into the manifest, then run the verification
+  below. Do not create a deploy tag just to bump the bucket.
+- The manifest is referenced by the `kbots` bucket entry in the `skoopub` repo's
+  `scoop.json`; keep the version in sync when that repo is updated.
+- The daemon's repo root lives in `%USERPROFILE%\.local\state\kbots\client.json`
+  and is written by `install.ps1` for source installs, not by this bucket.
 
 ## Verification
 
-- `scoop install kbots/kbots` from a clean shell, then `kbots daemon start` and `kb status`.
+- `scoop install kbots/kbots`, then `kbots --help` and `kb --help`.
 - `Get-Content bucket/kbots.json -Raw | ConvertFrom-Json` to validate the manifest syntax.
+- `scoop checkver kbots` reports the pinned version as current.
 
 ## Child DOX Index
 

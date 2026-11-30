@@ -1,60 +1,34 @@
 {
-    "version": "2026.11.26.5",
-    "description": "Local coding workflow orchestrator with CLI, TUI and GUI clients",
+    "version": "0.1.0",
+    "description": "Local coding workflow orchestrator (CLI client)",
     "homepage": "https://github.com/KeiosStarqua/kbots",
     "license": "Unknown",
-    "url": "https://github.com/KeiosStarqua/kbots/archive/a70c7fa236d94f7cd87e90bf3447302fc8d1e700.zip",
-    "hash": "e9d1d8cc9aaebf6e0d9e3cf33b0ee8c919c63956d70c862da3e1fe28f5fe84ae",
-    "extract_dir": "kbots-a70c7fa236d94f7cd87e90bf3447302fc8d1e700",
-    "depends": [
-        "bun",
-        "rustup",
-        "mingw",
-        "git"
-    ],
-    "installer": {
-        "script": [
-            "$gnuToolchain = 'stable-x86_64-pc-windows-gnu'",
-            "if (-not (rustup toolchain list | Where-Object { $_ -like '*windows-gnu*' })) { rustup toolchain install $gnuToolchain --profile minimal }",
-            "if ($LASTEXITCODE -ne 0) { throw 'rustup toolchain install failed' }",
-            "$env:RUSTUP_TOOLCHAIN = $gnuToolchain",
-            "$mingwBin = Join-Path (appdir mingw) 'current\\bin'",
-            "if (Test-Path $mingwBin) { $env:PATH = \"$mingwBin;$env:PATH\" }",
-            "powershell -NoProfile -ExecutionPolicy Bypass -File \"$dir\\install.ps1\" -InstallDir \"$dir\" -NoPath -NoDaemon",
-            "if ($LASTEXITCODE -ne 0) { throw 'kbots install.ps1 failed' }"
-        ]
-    },
+    "url": "https://github.com/KeiosStarqua/kbots/releases/download/v0.1.0/kbots-v0.1.0-windows-x86_64.exe#/kbots.exe",
+    "hash": "7ec338acbb93601ea983bae05fcabc606a1c84722cb0e37fa6525311fa51e732",
     "bin": [
-        [
-            "kbots.exe",
-            "kbots"
-        ],
+        "kbots.exe",
         [
             "kbots.exe",
             "kb"
-        ],
-        [
-            "kbots-tui.exe",
-            "kbots-tui"
-        ],
-        [
-            "kbots-gui.exe",
-            "kbots-gui"
         ]
     ],
-    "shortcuts": [
-        [
-            "kbots-gui.exe",
-            "kbots Control Center"
-        ]
-    ],
+    "checkver": {
+        "github": "https://github.com/KeiosStarqua/kbots",
+        "regex": "v(\\d+\\.\\d+\\.\\d+)"
+    },
+    "autoupdate": {
+        "url": "https://github.com/KeiosStarqua/kbots/releases/download/v$version/kbots-v$version-windows-x86_64.exe#/kbots.exe",
+        "hash": {
+            "url": "$baseurl/kbots-v$version-windows-x86_64.exe.sha256"
+        }
+    },
     "notes": [
-        "Start the local daemon with `kbots daemon start`, then check it with `kb status`.",
-        "The source tree stays in the app directory: the daemon runs `bun run daemon` from it.",
-        "On Windows the daemon binds authenticated TCP on 127.0.0.1:7878."
+        "Installs the released kbots.exe CLI (shims: kbots, kb).",
+        "It talks to a daemon over authenticated TCP on 127.0.0.1:7878. The daemon is not part of the release asset yet: run it from a source checkout with `bun run daemon`, or point at a remote one with `kbots connect <host:port>`.",
+        "The TUI (kbots-tui) and GUI (kbots-gui) clients are not published as release assets yet; build them from a source checkout."
     ],
     "##": [
-        "kbots publishes no binary release; the manifest builds from a pinned commit, so no deploy tag is needed.",
-        "Bump version, url, hash and extract_dir together when moving to a newer commit."
+        "The release workflow (.github/workflows/release-exe.yml) publishes kbots-<tag>-windows-x86_64.exe and the matching .sha256 on SemVer v*.*.* tags; the manifest installs that asset instead of building from source.",
+        "Bump version, url, hash and autoupdate together when a new tag is released."
     ]
 }

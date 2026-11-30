@@ -43,11 +43,15 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME
           $asset = "kbots-$tag-windows-x86_64.exe"
+          $sum = "$asset.sha256"
           Copy-Item cli/target/release/kbots.exe $asset
+          # The Scoop bucket verifies the download against this file and
+          # autoupdate reads it through `hash.url`.
+          (Get-FileHash $asset -Algorithm SHA256).Hash.ToLower() | Set-Content $sum -NoNewline -Encoding ascii
           $ErrorActionPreference = 'Continue'
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $asset --clobber
+            gh release upload $tag $asset $sum --clobber
           } else {
-            gh release create $tag $asset --title "kbots $tag" --generate-notes --verify-tag
+            gh release create $tag $asset $sum --title "kbots $tag" --generate-notes --verify-tag
           }
