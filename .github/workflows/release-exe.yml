@@ -1,0 +1,53 @@
+name: Release kbots.exe
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Require the tag to match the release version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $cargoVersion = (Select-String -Path cli/Cargo.toml -Pattern '^version = "(.+)"$').Matches[0].Groups[1].Value
+          $daemonVersion = (Select-String -Path src/backend/orchestrator/system.ts -Pattern 'export const DAEMON_VERSION = "(.+)"').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$cargoVersion" -or $env:GITHUB_REF_NAME -ne "v$daemonVersion") {
+            throw "Tag $env:GITHUB_REF_NAME must match cli/Cargo.toml ($cargoVersion) and DAEMON_VERSION ($daemonVersion)"
+          }
+
+      - name: Build kbots.exe
+        run: cargo build --release --locked --manifest-path cli/Cargo.toml
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kbots-windows-x86_64
+          path: cli/target/release/kbots.exe
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $asset = "kbots-$tag-windows-x86_64.exe"
+          Copy-Item cli/target/release/kbots.exe $asset
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $asset --clobber
+          } else {
+            gh release create $tag $asset --title "kbots $tag" --generate-notes --verify-tag
+          }

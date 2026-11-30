@@ -208,10 +208,12 @@ to `/run/user/*` can reach it via the fallback.
 Two version lines coexist, because stable releases and local installs have
 different cadences:
 
-- **Stable releases — SemVer** (`vX.Y.Z`, e.g. `v0.1.0`). Created manually on
-  a release commit. `DAEMON_VERSION` in `src/backend/orchestrator/system.ts`
-  is the SemVer source of truth; bump it in the release commit to match the
-  tag.
+- **Stable releases — SemVer** (`vX.Y.Z`, e.g. `v0.1.0`). Push a release
+  commit, then the `vX.Y.Z` tag: `.github/workflows/release-exe.yml` builds
+  `kbots.exe` and publishes it as a GitHub release asset. `DAEMON_VERSION` in
+  `src/backend/orchestrator/system.ts` and `version` in `cli/Cargo.toml` are
+  the SemVer sources of truth; bump both in the release commit, because the
+  workflow rejects a tag that does not match them.
 - **Local installs — CalVer** (`YYYY.MM.DD`, e.g. `2026.11.26`). Recorded in
   `.deploy-version` (untracked, gitignored) by `./install.sh` and
   `install.ps1` after a successful install. **Local installs never create git
@@ -235,8 +237,8 @@ kb status                      # version of the running daemon
 git tag -l 'deploy/*'          # Nix deploys from kbdeploy, oldest first
 ```
 
-(CI/CD and remote servers remain out of scope; this repo deploys from a
-laptop working tree.)
+(Deployment remains laptop-local: GitHub Actions only builds and publishes
+the release `kbots.exe`; it does not deploy or run remote servers.)
 
 ## Verifying the deployment
 

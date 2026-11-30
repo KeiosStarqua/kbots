@@ -127,6 +127,7 @@ When the user requests a durable behavior change, record it here or in the relev
 - Use `bun run control --list-sessions` for read-only service verification.
 - `nix build .#` is the packaging check (all four binaries, `kbdeploy`, desktop entry, `kb` alias); `nix develop` provides the Bun/Rust/Slint toolchain.
 - `kbdeploy "what changed"` is the one deploy command on Nix-managed hosts; `./install.sh` on Unix hosts and `powershell -ExecutionPolicy Bypass -File .\install.ps1` on Windows are the one-command deploys elsewhere.
+- GitHub Actions (`.github/workflows/release-exe.yml`) builds and publishes `kbots.exe` when a `vX.Y.Z` tag is pushed; the tag, `cli/Cargo.toml`, and `DAEMON_VERSION` must match.
 - For the Scoop bucket, verify a fresh `scoop install kbots/kbots`, then `kbots daemon start` and `kb status`.
 
 ### Architecture Principles
